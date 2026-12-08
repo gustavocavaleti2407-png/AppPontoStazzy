@@ -140,12 +140,23 @@ function computeDay(emp, day, punches, prevLastPunch, holidays, s, exceptions, n
     if (m > lateTol) early = m;
   }
   if (excused) { late = 0; early = 0; }
-  if (late) alerts.push(`Atraso de ${hhmm(late)} (entrada prevista ${sched.start})`);
-  if (early) alerts.push(`Saída antecipada de ${hhmm(early)} (saída prevista ${sched.end})`);
 
   // Tolerância (art. 58 §1º): diferenças de até N min no dia não são computadas.
   let diff = worked - expected;
   if (Math.abs(diff) <= tolDaily) diff = 0;
+
+  // Atraso e saída antecipada compensados no mesmo dia (ex.: entrou 30 min depois e saiu
+  // mais tarde) não contam: só fica como atraso a parte que o dia não cobriu.
+  const info = [];
+  const shortfall = Math.max(0, -diff);
+  const lateComp = late - Math.min(late, shortfall);
+  late -= lateComp;
+  const earlyComp = early - Math.min(early, shortfall - late);
+  early -= earlyComp;
+  if (late) alerts.push(`Atraso de ${hhmm(late)} (entrada prevista ${sched.start})`);
+  if (early) alerts.push(`Saída antecipada de ${hhmm(early)} (saída prevista ${sched.end})`);
+  if (lateComp) info.push(`Atraso de ${hhmm(lateComp)} compensado no dia (entrada prevista ${sched.start})`);
+  if (earlyComp) info.push(`Saída antecipada de ${hhmm(earlyComp)} compensada no dia`);
   const overtime = Math.max(0, diff);
   // Débito só é apurado depois que o dia termina; dia abonado não gera débito.
   const deficit = expected > 0 && isPast && !excused ? Math.max(0, -diff) : 0;
@@ -195,7 +206,7 @@ function computeDay(emp, day, punches, prevLastPunch, holidays, s, exceptions, n
     expected, worked, breakTotal, breakMissing,
     overtime50, overtime100, deficit, night,
     balance: overtime - deficit,
-    alerts,
+    alerts, info,
   };
 }
 

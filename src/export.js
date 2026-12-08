@@ -49,7 +49,7 @@ function dayNotesText(d) {
     d.holiday ? `Feriado: ${d.holiday}` : null,
     d.vacation ? 'Férias' : null,
     d.special && !d.vacation ? `Jornada especial: ${d.special}${d.scheduleStart ? ` (${d.scheduleStart}–${d.scheduleEnd})` : ''}` : null,
-    ...d.alerts,
+    ...d.alerts, ...(d.info || []),
     ...(d.notes || []).map(noteText),
   ].filter(Boolean).join('; ');
 }
